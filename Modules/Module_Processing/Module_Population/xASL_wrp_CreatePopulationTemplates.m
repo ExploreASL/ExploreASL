@@ -481,7 +481,7 @@ for iScanType=1:length(PreFixList)
 							% ----------------------------------------------------------------------------------------------------
 							%% 4. Compute difference with average template & store in participants.tsv
 							% PM: this assumes bilateral images, not left-right splits, hence it only takes IM{1}
-							[theseAreNotOutliers, ~, RMS_output] = xASL_stat_RobustMean(IM{1}, [], false);
+							[theseAreNotOutliers, ~, RMS_output] = xASL_stat_RobustMean(IM{1}, [], [], false);
 
 							rmsFieldName = strrep(PreFixList{iScanType}, '_', '');
 							% Avoid underscores, xASL_bids_Add2ParticipantsTSV uses this to separate
@@ -898,7 +898,7 @@ for iU=1:length(UniqueSet)
 
             if bRemoveOutliers
                 % Exclude outliers
-                NotOutliers = find(xASL_stat_RobustMean(CurrentIM), [], false)';
+                NotOutliers = find(xASL_stat_RobustMean(CurrentIM), [], [], false)';
             else
                 NotOutliers = 1:size(CurrentIM,2);
             end

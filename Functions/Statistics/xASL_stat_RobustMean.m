@@ -1,8 +1,8 @@
-function [NotOutliers, iOutliers, RMS] = xASL_stat_RobustMean(IM, ParameterFunction, bVerbose)
+function [NotOutliers, iOutliers, RMS] = xASL_stat_RobustMean(IM, ParameterFunction, imMask, bVerbose)
 % Submodule of ExploreASL Structural module, that obtains volumes from the tissue segmentations
 % (& FLAIR WMH segmentations if they exist)
 %
-% FORMAT: [NoOutliers, iOutliers, RMS] = xASL_stat_RobustMean(IM, ParameterFunction [, bVerbose])
+% FORMAT: [NoOutliers, iOutliers, RMS] = xASL_stat_RobustMean(IM, ParameterFunction [, imMask, bVerbose])
 %
 % INPUT:
 %   IM                 - input images, should be masked with xASL_im_IM2Column: vector image (REQUIRED)
@@ -10,6 +10,8 @@ function [NotOutliers, iOutliers, RMS] = xASL_stat_RobustMean(IM, ParameterFunct
 %                        of an image: options:
 %                                     SoS - sum of squared errors (DEFAULT)
 %                                     AI  - average relative asymmetry index
+%   imMask             - for parametric maps (e.g. CBF, ATT, Tex, DCE Ktrans) it can be more useful to only inspect within the GM and WM
+%                        as poor fits in the CSF or outside the brain are less interesting (OPTIONAL, DEFAULT=whole image)
 %   bVerbose           - boolean for verbose output to the screen (DEFAULT=true)
 %
 % OUTPUT:
@@ -28,8 +30,6 @@ function [NotOutliers, iOutliers, RMS] = xASL_stat_RobustMean(IM, ParameterFunct
 % ExploreASL; see permissions and limitations at https://github.com/ExploreASL/ExploreASL/blob/main/LICENSE
 % __________________________________
 
-
-
 %% Admin
 % if size(IM,2)<16 % only do the outlier detection with sufficiently large datasets
 %     NotOutliers = ones(size(IM,2),1);
@@ -39,7 +39,11 @@ function [NotOutliers, iOutliers, RMS] = xASL_stat_RobustMean(IM, ParameterFunct
 %     return;
 % end
 
-if nargin<3 || isempty(bVerbose)
+if nargin<3 || isempty(imMask)
+    imMask = true([size(IM, 1), 1]);
+end
+
+if nargin<4 || isempty(bVerbose)
     bVerbose = true;
 end
 
@@ -50,19 +54,29 @@ elseif isempty(regexpi(ParameterFunction, '^(SoS|AI)$'))
     ParameterFunction = 'SoS';
 end
 
-if size(IM,2)>size(IM,1)
+if size(IM,2)>size(IM,1) || ndims(IM)>2
     warning('Input IM has incorrect dimensions');
 end
+
+nScans = size(IM, 2);
+
+%% Mask the image
+if size(imMask, 1)~= size(IM, 1)
+    error('Image has a different size than the mask, different spaces?');
+elseif ndims(imMask)>2 || size(imMask, 2)~=1
+    error('Mask should have a single dimension');
+end
+
+IM = IM(imMask, :);
 
 
 %% Compute median, MAD, & deviations
 
-Size4 = size(IM, 2);
 
 % Create template image, to compare with
-if bVerbose; fprintf('%s\n',['QC: detecting outliers for n=' num2str(Size4)]); end
+if bVerbose; fprintf('%s\n',['QC: detecting outliers for n=' num2str(nScans)]); end
 
-MedianIM = repmat(median(IM, 2, 'omitnan'), [1 Size4]);
+MedianIM = repmat(median(IM, 2, 'omitnan'), [1 nScans]);
 
 if strcmpi(ParameterFunction,'SoS')
      DiffIm = (IM - MedianIM).^2;
@@ -70,7 +84,7 @@ if strcmpi(ParameterFunction,'SoS')
      Deviation = sqrt(Deviation);
      RMS = Deviation;
 elseif strcmpi(ParameterFunction,'AI')
-     DiffIm = abs(IM - repmat(IMtemp,[1 Size4])) ./ (0.5.*(IM + repmat(IMtemp,[1 Size4]))); % weighted SoS, AI
+     DiffIm = abs(IM - repmat(IMtemp,[1 nScans])) ./ (0.5.*(IM + repmat(IMtemp,[1 nScans]))); % weighted SoS, AI
 	 Deviation = mean(DiffIm, 1, 'omitnan'); % gives deviation sum per image, higher is worse quality
 end
 
