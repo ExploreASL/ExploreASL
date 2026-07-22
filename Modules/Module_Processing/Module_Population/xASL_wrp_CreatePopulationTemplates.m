@@ -176,6 +176,16 @@ end
 
 Size1 = sum(x.S.masks.WBmask(:));
 
+% Create parenchyma mask for QC purposes
+pathGM = fullfile(x.D.MapsSPMmodifiedDir, 'rc1T1.nii');
+pathWM = fullfile(x.D.MapsSPMmodifiedDir, 'rc2T1.nii');
+imGM = xASL_io_Nifti2Im(pathGM);
+imWM = xASL_io_Nifti2Im(pathWM);
+
+x.S.masks.Parenchyma = (imGM+imWM)>0.5;
+x.S.masks.Parenchyma(:,:,1:15) = 0; % remove the lower end of the cerebellum
+
+
 x.D.TemplatesStudyDir = fullfile(x.D.PopDir, 'Templates');
 xASL_adm_CreateDir(x.D.TemplatesStudyDir);
 
@@ -458,8 +468,6 @@ for iScanType=1:length(PreFixList)
 									end
 								end
 								fprintf('\n');
-
-
 							end
 						end
 
@@ -477,17 +485,25 @@ for iScanType=1:length(PreFixList)
 							NotOutliers = true(1, size(IM{1}, 2));
 
 							pathTSV = fullfile(x.D.PopDir, 'Stats', 'QC_RMS.tsv');
-
+					
 							% ----------------------------------------------------------------------------------------------------
-							%% 4. Compute difference with average template & store in participants.tsv
+							%% 4. Compute difference with averate template & store in participants.tsv
 							% PM: this assumes bilateral images, not left-right splits, hence it only takes IM{1}
-							[theseAreNotOutliers, ~, RMS_output] = xASL_stat_RobustMean(IM{1}, [], [], false);
+
+							% for sessions, let's use a parenchymal mask, as the CSF is not so interesting for fits such as
+							% CBF, ATT, Tex, DCE Ktrans
+
+							if SessionsExist(iScanType) || ~isempty(regexpi(PreFixList{iScanType}, '(DCE|CBF|ATT|Tex)', 'once'))
+								[theseAreNotOutliers, ~, RMS_output] = xASL_stat_RobustMean(IM{1}, [], xASL_im_IM2Column(x.S.masks.Parenchyma, x.S.masks.WBmask));
+							else
+								[theseAreNotOutliers, ~, RMS_output] = xASL_stat_RobustMean(IM{1}); % default is to use no mask
+							end
 
 							rmsFieldName = strrep(PreFixList{iScanType}, '_', '');
 							% Avoid underscores, xASL_bids_Add2ParticipantsTSV uses this to separate
 							% keys from units (e.g. GM_mL)
-							RMS.(rmsFieldName) = RMS_output;
-							RMS.([rmsFieldName '_SUBJECTS']) = LoadSubjects';
+							RMS.(PreFixList{iScanType}) = RMS_output;
+							RMS.([PreFixList{iScanType} '_SUBJECTS']) = LoadSubjects';
 
 							LoadSessions = repmat(listSessions(iSession),[length(LoadSubjects) 1]);
 
@@ -496,7 +512,6 @@ for iScanType=1:length(PreFixList)
 							else
 								xASL_bids_Add2ParticipantsTSV([LoadSubjects num2cell(RMS_output')], [rmsFieldName '_QC_RMS'], x, [], pathTSV);
 							end
-
 
 							% ----------------------------------------------------------------------------------------------------
 							%% 5. Remove outliers
@@ -788,6 +803,7 @@ elseif length(IM)==2 && ~bFlipHemisphere
 else
     error('Incorrect IM matrix size, skipping');
 end
+
 
 if bFlipHemisphere
     fprintf('%s\n', 'Hemisphere encoding (left-right designations) detected, flipping images with designation right');
