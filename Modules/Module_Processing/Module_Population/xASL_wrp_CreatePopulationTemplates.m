@@ -487,23 +487,23 @@ for iScanType=1:length(PreFixList)
 							pathTSV = fullfile(x.D.PopDir, 'Stats', 'QC_RMS.tsv');
 					
 							% ----------------------------------------------------------------------------------------------------
-							%% 4. Compute difference with averate template & store in participants.tsv
+							%% 4. Compute difference with average template & store in participants.tsv
 							% PM: this assumes bilateral images, not left-right splits, hence it only takes IM{1}
 
 							% for sessions, let's use a parenchymal mask, as the CSF is not so interesting for fits such as
 							% CBF, ATT, Tex, DCE Ktrans
 
 							if SessionsExist(iScanType) || ~isempty(regexpi(PreFixList{iScanType}, '(DCE|CBF|ATT|Tex)', 'once'))
-								[theseAreNotOutliers, ~, RMS_output] = xASL_stat_RobustMean(IM{1}, [], xASL_im_IM2Column(x.S.masks.Parenchyma, x.S.masks.WBmask));
+								[theseAreNotOutliers, ~, RMS_output] = xASL_stat_RobustMean(IM{1}, [], xASL_im_IM2Column(x.S.masks.Parenchyma, x.S.masks.WBmask), false);
 							else
-								[theseAreNotOutliers, ~, RMS_output] = xASL_stat_RobustMean(IM{1}); % default is to use no mask
+								[theseAreNotOutliers, ~, RMS_output] = xASL_stat_RobustMean(IM{1}, [], [], false); % default is to use no mask
 							end
 
-							rmsFieldName = strrep(PreFixList{iScanType}, '_', '');
-							% Avoid underscores, xASL_bids_Add2ParticipantsTSV uses this to separate
-							% keys from units (e.g. GM_mL)
 							RMS.(PreFixList{iScanType}) = RMS_output;
 							RMS.([PreFixList{iScanType} '_SUBJECTS']) = LoadSubjects';
+
+							rmsFieldName = strrep(PreFixList{iScanType}, '_', '');
+							% Avoid underscores, xASL_bids_Add2ParticipantsTSV uses this to separate keys from units (e.g. GM_mL)
 
 							LoadSessions = repmat(listSessions(iSession),[length(LoadSubjects) 1]);
 
