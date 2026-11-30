@@ -6,7 +6,6 @@ function [x] = xASL_stat_AtlasForStats(x)
 % INPUT:
 %   x                   - struct containing statistical pipeline environment parameters (REQUIRED)
 %   x.S.InputAtlasPath  - path to NIfTI file containing atlas to load (REQUIRED)
-%   x.S.masks.WBmask    - WholeBrain mask used for calculations (REQUIRED)
 %   x.S.ROInamesPath    - path to TSV file containing ROI names for atlas.
 %                         This TSV file should contain 1 row, with each
 %                         cell corresponding to the ROI number (i.e. an
@@ -62,8 +61,6 @@ elseif ~xASL_exist(x.S.InputAtlasPath, 'file')
 	fprintf('%s\n', x.S.InputAtlasPath);
 	return;
 end
-
-SumMask = sum(x.S.masks.WBmask, 'all');
 
 if strcmp(x.S.InputAtlasPath(end-2:end),'.gz')
     x.S.InputAtlasPath = x.S.InputAtlasPath(1:end-3); % allow .gz or .nii input
@@ -137,7 +134,7 @@ else
 	AtlasIn = x.S.InputMasks;
 	x.S.InputMasks = false([size(AtlasIn,1),size(AtlasIn,2),size(AtlasIn,3),maxAtlas]);
 	for iL=1:maxAtlas
-		x.S.InputMasks(:,:,:,iL) = (AtlasIn==iL) & x.S.masks.WBmask;
+		x.S.InputMasks(:,:,:,iL) = (AtlasIn==iL);
 	end
 end
 
