@@ -78,7 +78,7 @@ end
 
 if any(validIndices(:) & isPreferredThreshold(:))
     % otherwise, if there is no preferred threshold (0.5), then we keep using the files we have
-    validIndices = find(validFiles & isPreferred); 
+    validIndices = find(validIndices & isPreferredThreshold);
 end
 
 [~, iLatest] = max(fileDates(validIndices));
