@@ -248,26 +248,29 @@ function [x] = xASL_bids_LoadParticipantTSV(x)
             CellArray = CellArray(:, [SiteIndex 1:SiteIndex-1 SiteIndex+1:end]);
         end
         
-        %% Skip if no data
-        
-        
+
         %% Loop over metadata columns/variables
+        % Exclude statistics previously exported to participants.tsv
+        % varName2Skip should agree with xASL_module_Population 7C, in which these variables
+        % are added to participants.tsv
+        varName2Skip = {'_cbf_', '_att_', '_m0_', '_control_', '_itt_', '_tex_'};
+
         for iVar=1:size(CellArray,2)
             VarName = CellArray{1, iVar};
-            VarOptions = {VarName}; % AddMetadata function will automatically detect if unique options can be defined
-            VarSample = 2; % AddMetadata function will automatically detect if otherwise
-            VarContent = SubjectColumn;
-            if HasSession
-                VarContent(:,2) = SessionColumn;
-            end
-            VarContent(:,end+1) = CellArray(2:end, iVar);
-
-            % Certain columns (e.g., containing _cbf_) are intentionally skipped
-            varName2Skip = {'_cbf_'};
 
             % if any of the variable names that we should skip (e.g., cbf) is contained in the variable name,
             % we don't load it
             if ~any(cellfun(@(y) contains(VarName, y), varName2Skip))
+                
+                VarOptions = {VarName}; % AddMetadata function will automatically detect if unique options can be defined
+                VarSample = 2; % AddMetadata function will automatically detect if otherwise
+                VarContent = SubjectColumn;
+                if HasSession
+                    VarContent(:,2) = SessionColumn;
+                end
+
+                VarContent(:,end+1) = CellArray(2:end, iVar);
+
                 x = xASL_init_AddVariable(x, VarName, VarContent, VarOptions, VarSample);
             end
         end
