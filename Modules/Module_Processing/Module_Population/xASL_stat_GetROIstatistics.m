@@ -1295,6 +1295,12 @@ function [roiCNR] =  CalculateCNR(maskIn, pvPrimary, pvSecondary, DataIn)
 % EXAMPLE: ROI = xASL_im_PVC_ROIexpansion(ROI, pGM, pWM, 17);
 % __________________________________
 
+    % Basic parameter check - two equal ROIs need to be provided
+	if isempty(pvPrimary) || isempty(pvSecondary) || ~isequal(size(pvPrimary), size(pvSecondary))
+		% Output NaN, but do not report an error as calling this function without secondary PV is common
+		roiCNR = NaN;
+		return;
+	end
     % Get CNR of this ROI
     % First select equally amount of voxels from primary and secondary tissue types
     indicesAre = find(maskIn);
