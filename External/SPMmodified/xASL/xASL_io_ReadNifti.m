@@ -92,6 +92,7 @@ pathOut = [pathIn ImExt]; % put it back
 if nargout > 2
 	if exist(pathJson, 'file')
 		json = xASL_io_ReadJson(pathJson);
+		json = xASL_io_CheckDeprecatedFieldsX(json);% Rename old fields names to the correct name
 		if bBIDS2Legacy
 			json = xASL_bids_parms2BIDS([], json, 0, [], false); % BIDS to Legacy conversion
 		end

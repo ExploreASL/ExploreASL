@@ -106,6 +106,7 @@ end
 if exist(JSONPath,'file') % According to the BIDS inheritance principle, the JSON values overwrite the existing values
 
 	JSONParms = xASL_io_ReadJson(JSONPath);
+	JSONParms = xASL_io_CheckDeprecatedFieldsX(JSONParms);% Rename old fields names to the correct name
 
     % Convert parameters to BIDS
 	Parms = xASL_bids_parms2BIDS(Parms, JSONParms, 0, 1, false);
