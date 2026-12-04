@@ -872,6 +872,7 @@ parLowestValue = {0 0 0};
 nVolumes = size(tempASL, 4);
 
 %% 0.3 Check if JSON contains the ASL parameters
+jsonFields = xASL_io_CheckDeprecatedFieldsX(jsonFields);% Rename old fields names to the correct name
 if ~isempty(jsonFields) && isfield(jsonFields, 'Q')
 	xQfields = fieldnames(jsonFields.Q);
 	for iField = 1:length(xQfields)
