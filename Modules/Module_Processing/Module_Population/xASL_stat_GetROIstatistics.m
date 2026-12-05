@@ -10,7 +10,7 @@ function [x] = xASL_stat_GetROIstatistics(x)
 %   x.S.InputDataStr             - prefix of data files (i.e. before SubjectSession
 %                                  name), to specify which data to compute ROI
 %                                  statistics for (e.g. 'qCBF', 'M0' 'mrc1T1') (REQUIRED)
-%   x.S.NamesROI                 - names of ROIs (REQUIRED)
+%   x.S.NamesROI                 - names of ROIs (REQUIRED)roiC
 %   x.S.SubjectWiseVisualization - true to visualize effect of PVC expansion & ROI
 %                                  creation. Takes computational time
 %                                  (OPTIONAL, DEFAULT=off)
@@ -892,7 +892,7 @@ for iSubject=1:x.dataset.nSubjects
                         maskVolume = maskSize .* prod(VoxelSize) ./ 1000;
                         x.S.DAT_VolumeROI_CoV(SubjSess,iROI) = maskVolume;
 
-                        x.S.DAT_CNR_CoV(SubjSess,iROI) = CalculateCNR(maskValid, pvPrimary, pvSecondary, Data3DIm);
+                        x.S.DAT_CNR_CoV(SubjSess,iROI) = xASL_stat_GetROIstatistics_CalculateCNR(maskValid, pvPrimary, pvSecondary, Data3DIm);
 
 						if maskSize < MinVoxels
 							fprintf('%s\n', [x.S.InputDataStr ' ' x.S.TissueMaskingLocal ' Thrsh' num2str(x.S.TissueThresholdLocal) ' CoV ' namesROIuse{iROI} ' ' x.S.SubjectSessionID{SubjSess,1} ' has only ' xASL_num2str(maskVolume) ' mL, ROI may not be reliable']);
@@ -931,7 +931,7 @@ for iSubject=1:x.dataset.nSubjects
                         maskVolume = maskSize .* prod(VoxelSize) ./ 1000;
                         x.S.DAT_VolumeROI_Mean(SubjSess,iROI) = maskVolume;
 
-                        x.S.DAT_CNR_Mean(SubjSess,iROI) = CalculateCNR(maskValid, pvPrimary, pvSecondary, Data3DIm);
+                        x.S.DAT_CNR_Mean(SubjSess,iROI) = xASL_stat_GetROIstatistics_CalculateCNR(maskValid, pvPrimary, pvSecondary, Data3DIm);
 
 						if maskSize < MinVoxels
                             fprintf('%s\n', [x.S.InputDataStr ' ' x.S.TissueMaskingLocal ' Thrsh' num2str(x.S.TissueThresholdLocal) ' Mean ' namesROIuse{iROI} ' ' x.S.SubjectSessionID{SubjSess,1} ' has only ' xASL_num2str(maskVolume) ' mL, ROI may not be reliable']);
@@ -1276,10 +1276,10 @@ end
 %% ------------------------------------------------------------------------------------------------------------
 %% ------------------------------------------------------------------------------------------------------------
 %% ------------------------------------------------------------------------------------------------------------
-function [roiCNR] =  CalculateCNR(maskIn, pvPrimary, pvSecondary, DataIn)
-%CalculateCNR Calculate CNR as QC criterion
+function [roiCNR] =  xASL_stat_GetROIstatistics_CalculateCNR(maskIn, pvPrimary, pvSecondary, DataIn)
+%xASL_stat_GetROIstatistics_CalculateCNR Calculates CNR as QC criterion
 %
-% FORMAT: [roiCNR] =  CalculateCNR(maskIn, pvPrimary, pvSecondary, DataIn)
+% FORMAT: [roiCNR] =  xASL_stat_GetROIstatistics_CalculateCNR(maskIn, pvPrimary, pvSecondary, DataIn)
 %
 % INPUT:
 %   maskIn          - ROI binary mask (REQUIRED)
@@ -1292,13 +1292,14 @@ function [roiCNR] =  CalculateCNR(maskIn, pvPrimary, pvSecondary, DataIn)
 % -----------------------------------------------------------------------------------------------------------------------------------------------------
 % DESCRIPTION: 
 % -----------------------------------------------------------------------------------------------------------------------------------------------------
-% EXAMPLE: ROI = xASL_im_PVC_ROIexpansion(ROI, pGM, pWM, 17);
+% EXAMPLE: [roiCNR] =  xASL_stat_GetROIstatistics_CalculateCNR(ROI, pGM, pWM, im);
 % __________________________________
+
+    roiCNR = NaN;
 
     % Basic parameter check - two equal ROIs need to be provided
 	if isempty(pvPrimary) || isempty(pvSecondary) || ~isequal(size(pvPrimary), size(pvSecondary))
 		% Output NaN, but do not report an error as calling this function without secondary PV is common
-		roiCNR = NaN;
 		return;
 	end
     % Get CNR of this ROI
