@@ -63,9 +63,9 @@ rInputPathJson = fullfile( Fpath, ['r' Ffile '.json']);
 matFile = fullfile(Fpath, [Ffile '.mat']);
 
 % Path to a temporary file for registration
-InputPathReg = fullfile(Fpath, ['reg_' Ffile Fext]);
-rpfileReg = fullfile( Fpath, ['rp_reg_' Ffile '.txt']);
-matFileReg = fullfile(Fpath, ['reg_' Ffile '.mat']);
+InputPathTemp = fullfile(Fpath, ['temp_' Ffile Fext]);
+rpfileTemp = fullfile( Fpath, ['rp_temp_' Ffile '.txt']);
+matFileTemp = fullfile(Fpath, ['temp_' Ffile '.mat']);
 
 %% Set defaults
 exclusion = NaN;
@@ -249,7 +249,7 @@ fprintf('ExploreASL estimates motion and aligns based on the first TEs (in the c
 %fprintf('ExploreASL estimates motion and aligns within PLD only (in the case of multiPLD (excluding Hadamard))\n');
 
 if x.modules.asl.bMoCoEdgeEnhanced
-	fprintf('%s\n', 'Using edge-based registration');
+	fprintf('%s\n', 'Using edge-enhanced registration');
 end
 
 % Issue warning if empty image
@@ -273,82 +273,85 @@ Vreg = Vorig; % Volume to be register. Either identical to Vorig, or containing 
 rpPath = rpfile; % Path to the RP-file
 
 if x.modules.asl.bMoCoEdgeEnhanced
-	% Edge-enhancement 
+	% Enge-enhanced motion correction. This enhances edges in the image to increase the influence of edge position on the motion correction and reduce the influence of the intensity
+	% This should improve the quality of motion correction across images with variable intensity, such as multi-PLD and time-encoded, where inherent intensity changes between frames
+	% could lead to a bias in motion correction. Note that standard control/label difference can be regressed out using the Zig-zag motion correction
 	
 	%gradient is suboptimal, as the edge slope is contrast dependent. we want to first detect edges - derivative 0 - and then smooth edges for better convergence, but ont just gradients.
 	for iVol = 1:numel(Vorig)
 		% Modify the path of the smoothed image
-		Vreg(iVol).fname = InputPathReg;
+		Vreg(iVol).fname = InputPathTemp;
 		Vreg(iVol).descrip = 'Gaussian-smoothed gradient magnitude';
-		switch(3)
-			case 1
-				% Sobel with 0.5STD presmoothing
-				sigmaEdge = 0.5; % STD of smoothing kernel in voxels
-				imSmooth = xASL_im_Smooth3D(Yorig(:,:,:,iVol), [sigmaEdge, sigmaEdge, sigmaEdge]); % Gaussian smoothing
-				[Gx, Gy, Gz] = gradient(imSmooth); % Computes spatial gradients
-				imEdge = sqrt(Gx.^2 + Gy.^2 + Gz.^2); % Computes gradient magnitude
-			case 2
-				% Sobel with 1.5STD presmoothing
-				sigmaEdge = 1.5; % STD of smoothing kernel in voxels
-				imSmooth = xASL_im_Smooth3D(Yorig(:,:,:,iVol), [sigmaEdge, sigmaEdge, sigmaEdge]); % Gaussian smoothing
-				[Gx, Gy, Gz] = gradient(imSmooth); % Computes spatial gradients
-				imEdge = sqrt(Gx.^2 + Gy.^2 + Gz.^2); % Computes gradient magnitude
-			case 3
-				% Sobel with 0.5STD presmoothing, thresholding and further smoothing
-				sigmaEdge = 0.5; % STD of smoothing kernel in voxels
-				imSmooth = xASL_im_Smooth3D(Yorig(:,:,:,iVol), [sigmaEdge, sigmaEdge, sigmaEdge]); % Gaussian smoothing
-				[Gx, Gy, Gz] = gradient(imSmooth); % Computes spatial gradients
-				imEdge = sqrt(Gx.^2 + Gy.^2 + Gz.^2); % Computes gradient magnitude
-				imThreshold = sort(imEdge(:)); % Calculate 95th percentile
-				imThreshold = imThreshold(ceil(numel(imThreshold)*0.95));
-				imEdge = imEdge > imThreshold; % Threshold to avoid intensity scale differences
-				imEdge = xASL_im_Smooth3D(double(imEdge), [sigmaEdge, sigmaEdge, sigmaEdge]); % Gaussian smoothing 
-			case 4
-				% LoG - Laplacian of Gaussian filter, 0.5STD Gaussian, then Laplacian
-				sigmaEdge = 0.5; % STD of smoothing kernel in voxels
-				imSmooth = xASL_im_Smooth3D(Yorig(:,:,:,iVol), [sigmaEdge, sigmaEdge, sigmaEdge]); % Gaussian smoothing
 
-				imLoG = zeros(3,3,3);% 3D Laplacian kernel: 6-neighbour stencil
-				imLoG(:,2,2) = 1;
-				imLoG(2,:,2) = 1;
-				imLoG(2,2,:) = 1;
-				imLoG(2,2,2) = -6; 
+		% % Option 1, unused
+		% % Sobel with 0.5STD presmoothing
+		% sigmaEdge = 0.5; % STD of smoothing kernel in voxels
+		% imSmooth = xASL_im_Smooth3D(Yorig(:,:,:,iVol), [sigmaEdge, sigmaEdge, sigmaEdge]); % Gaussian smoothing
+		% [Gx, Gy, Gz] = gradient(imSmooth); % Computes spatial gradients
+		% imEdge = sqrt(Gx.^2 + Gy.^2 + Gz.^2); % Computes gradient magnitude
+		% % Option 2, unused
+		% % Sobel with 1.5STD presmoothing
+		% sigmaEdge = 1.5; % STD of smoothing kernel in voxels
+		% imSmooth = xASL_im_Smooth3D(Yorig(:,:,:,iVol), [sigmaEdge, sigmaEdge, sigmaEdge]); % Gaussian smoothing
+		% [Gx, Gy, Gz] = gradient(imSmooth); % Computes spatial gradients
+		% imEdge = sqrt(Gx.^2 + Gy.^2 + Gz.^2); % Computes gradient magnitude
+		% % Option 3, unused
+		% % Sobel with 0.5STD presmoothing, thresholding and further smoothing
+		% sigmaEdge = 0.5; % STD of smoothing kernel in voxels
+		% imSmooth = xASL_im_Smooth3D(Yorig(:,:,:,iVol), [sigmaEdge, sigmaEdge, sigmaEdge]); % Gaussian smoothing
+		% [Gx, Gy, Gz] = gradient(imSmooth); % Computes spatial gradients
+		% imEdge = sqrt(Gx.^2 + Gy.^2 + Gz.^2); % Computes gradient magnitude
+		% imThreshold = sort(imEdge(:)); % Calculate 95th percentile
+		% imThreshold = imThreshold(ceil(numel(imThreshold)*0.95));
+		% imEdge = imEdge > imThreshold; % Threshold to avoid intensity scale differences
+		% imEdge = xASL_im_Smooth3D(double(imEdge), [sigmaEdge, sigmaEdge, sigmaEdge]); % Gaussian smoothing
+		% % Option 4, evaluated as the best performing in the thesis by Milena Elzinga
+		% LoG - Laplacian of Gaussian filter, 0.5STD Gaussian, then Laplacian
+		sigmaEdge = 0.5; % STD of smoothing kernel in voxels
+		imSmooth = xASL_im_Smooth3D(Yorig(:,:,:,iVol), [sigmaEdge, sigmaEdge, sigmaEdge]); % Gaussian smoothing
 
-				imEdge = convn(imSmooth, imLoG, 'same');
-			case 5
-				% LoG - Laplacian of Gaussian filter, 0.5STD Gaussian, then Laplacian, zero-crossings of second derivative
-				sigmaEdge = 0.5; % STD of smoothing kernel in voxels
-				imSmooth = xASL_im_Smooth3D(Yorig(:,:,:,iVol), [sigmaEdge, sigmaEdge, sigmaEdge]); % Gaussian smoothing
+		imLoG = zeros(3,3,3);% 3D Laplacian kernel: 6-neighbour stencil
+		imLoG(:,2,2) = 1;
+		imLoG(2,:,2) = 1;
+		imLoG(2,2,:) = 1;
+		imLoG(2,2,2) = -6;
 
-				imLoG = zeros(3,3,3);% 3D Laplacian kernel: 6-neighbour stencil
-				imLoG(:,2,2) = 1;
-				imLoG(2,:,2) = 1;
-				imLoG(2,2,:) = 1;
-				imLoG(2,2,2) = -6; 
+		imEdge = convn(imSmooth, imLoG, 'same');
+		
+		% % Option 5, unused
+		% % LoG - Laplacian of Gaussian filter, 0.5STD Gaussian, then Laplacian, zero-crossings of second derivative
+		% sigmaEdge = 0.5; % STD of smoothing kernel in voxels
+		% imSmooth = xASL_im_Smooth3D(Yorig(:,:,:,iVol), [sigmaEdge, sigmaEdge, sigmaEdge]); % Gaussian smoothing
+		% 
+		% imLoG = zeros(3,3,3);% 3D Laplacian kernel: 6-neighbour stencil
+		% imLoG(:,2,2) = 1;
+		% imLoG(2,:,2) = 1;
+		% imLoG(2,2,:) = 1;
+		% imLoG(2,2,2) = -6;
+		% 
+		% imSmooth = convn(imSmooth, imLoG, 'same');
+		% imEdge = zeros(size(imSmooth));
+		% shifts = [1 0 0; -1 0 0; 0 1 0; 0 -1 0; 0 0 1; 0 0 -1];
+		% 
+		% imThreshold = sort(imSmooth(:)); % Calculate 98th percentile
+		% imThreshold = imThreshold(ceil(numel(imThreshold)*0.98));
+		% 
+		% for k = 1:size(shifts,1)
+		% 	S = circshift(imSmooth, shifts(k,:));
+		% 	crossing = (imSmooth .* S) < 0;
+		% 	strong = abs(imSmooth - S) > imThreshold;
+		% 	imEdge = imEdge | (crossing & strong);
+		% end
+		% 
+		% % Avoid wrapped boundary artefacts from circshift
+		% imEdge([1,end],:,:) = 0;
+		% imEdge(:,[1,end],:) = 0;
+		% imEdge(:,:,[1,end]) = 0;
+		% imEdge = xASL_im_Smooth3D(double(imEdge), [sigmaEdge, sigmaEdge, sigmaEdge]); % Gaussian smoothing
 
-				imSmooth = convn(imSmooth, imLoG, 'same');
-				imEdge = zeros(size(imSmooth));
-				shifts = [1 0 0; -1 0 0; 0 1 0; 0 -1 0; 0 0 1; 0 0 -1];
-
-				imThreshold = sort(imSmooth(:)); % Calculate 98th percentile
-				imThreshold = imThreshold(ceil(numel(imThreshold)*0.98));
-
-				for k = 1:size(shifts,1)
-					S = circshift(imSmooth, shifts(k,:));
-					crossing = (imSmooth .* S) < 0;
-					strong = abs(imSmooth - S) > imThreshold;
-					imEdge = imEdge | (crossing & strong);
-				end
-
-				% Avoid wrapped boundary artefacts from circshift
-				imEdge([1,end],:,:) = 0;
-				imEdge(:,[1,end],:) = 0;
-				imEdge(:,:,[1,end]) = 0;
-				imEdge = xASL_im_Smooth3D(double(imEdge), [sigmaEdge, sigmaEdge, sigmaEdge]); % Gaussian smoothing 
-		end
 		spm_write_vol(Vreg(iVol), imEdge); % Save to the gradient enhanced image
 	end
-	rpPath = rpfileReg;
+	rpPath = rpfileTemp;
 end
 
 rp_all = zeros(nFrames, 6); % rp_all is what ends up in the rp*.txt sidecar, rp=realign parameters
@@ -398,7 +401,7 @@ if bMultiTE
 %         spm_realign(Vreg(idxSinglePLD), flags, bZigZag);
 % 
 %         rp_temp = load(rpPath); % Load the rp file written by spm_realign
-% 		  Vreg = spm_vol(InputPathReg); % Read the updated volumes
+% 		  Vreg = spm_vol(InputPathTemp); % Read the updated volumes
 % 
 % 		% Loop through PLD groups
 % 		rp_all(idxSinglePLD, :) = rp_temp;
@@ -445,9 +448,9 @@ if bMultiTE || x.modules.asl.bMoCoEdgeEnhanced %|| (bMultiPLD && ~x.modules.asl.
 end
 
 % Delete the temporary files
-xASL_delete(InputPathReg);
-xASL_delete(rpfileReg);
-xASL_delete(matFileReg);
+xASL_delete(InputPathTemp);
+xASL_delete(rpfileTemp);
+xASL_delete(matFileTemp);
 
 %% ----------------------------------------------------------------------------------------
 %% 2. Calculate position and motion parameters
