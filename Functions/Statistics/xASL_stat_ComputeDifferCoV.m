@@ -1,7 +1,7 @@
-function diffCoV = xASL_stat_ComputeDifferCoV(imCBF, imMask, nMinSize, bPVC, imGM, imWM, b3D)
+function diffCoV = xASL_stat_ComputeDifferCoV(imCBF, imMask, nMinSize, bPVC, imPVprimary, imPVsecondary, b3D)
 % Calculates spatial diff coefficient of variation (sCoV) in the image with optional partial volume correction.
 %
-% FORMAT: diffCoV = xASL_stat_ComputeDifferCoV(imCBF [,imMask, nMinSize, bPVC, imGM, imWM, b3D])
+% FORMAT: diffCoV = xASL_stat_ComputeDifferCoV(imCBF [,imMask, nMinSize, bPVC, imPVprimary, imPVsecondary, b3D])
 %
 % INPUT:
 %   imCBF  - input CBF volume
@@ -9,24 +9,24 @@ function diffCoV = xASL_stat_ComputeDifferCoV(imCBF, imMask, nMinSize, bPVC, imG
 %   nMinSize    - minimal size of the ROI in voxels, if not big enough, then return NaN (OPTIONAL, DEFAULT 0)
 %   bPVC   - perform PV-correction (DEFAULT 0)
 %            0 - don't do partial volume correction
-%            2 - partial volume correction by using pseudoCov calculated from imGM, imWM
-%   imGM   - GM partial volume map with the same size as imCBF, mandatory for bPVC==2
-%   imWM   - WM partial volume map with the same size as imCBF, mandatory for bPVC==2
+%            2 - partial volume correction by using pseudoCov calculated from imPVprimary, imPVsecondary
+%   imPVprimary   - GM partial volume map with the same size as imCBF, mandatory for bPVC==2
+%   imPVsecondary   - WM partial volume map with the same size as imCBF, mandatory for bPVC==2
 %   b3D    - calculate 2D wise or 3D wise (DEFAULT 0)
 % OUTPUT:
 %   diffCov   - calculated spatial difference coefficient of variation
 % -----------------------------------------------------------------------------------------------------------------------------------------------------
 % DESCRIPTION: It calculates the spatial DiffCoV value on finite part of imCBF. Optionally a mask IMMASK is provide, 
-%              and PVC is done for bPVC==2 using imGM and imWM masks and constructing
-%              pseudoCoV from pseudoCBF image. For bPVC~=2, imGM and imWM are ignored. It is calculated in 2D or assuming also 3D edges based on B3D.
+%              and PVC is done for bPVC==2 using imPVprimary and imPVsecondary masks and constructing
+%              pseudoCoV from pseudoCBF image. For bPVC~=2, imPVprimary and imPVsecondary are ignored. It is calculated in 2D or assuming also 3D edges based on B3D.
 %              Calculate derivate spatial CoV, by summing up differences in CBF between neighbors.
 %              The derivative uses Sobels filter.
 %
 % EXAMPLE: diffCoV = xASL_stat_ComputeDifferCoV(imCBF)
 %          diffCoV = xASL_stat_ComputeDifferCoV(imCBF,imMask)
 %          diffCoV = xASL_stat_ComputeDifferCoV(imCBF,[],0,0)
-%          diffCoV = xASL_stat_ComputeDifferCoV(imCBF,imMask,[],2,imGM,imWM)
-%          diffCoV = xASL_stat_ComputeDifferCoV(imCBF,imMask,[],2,imGM,imWM,1)
+%          diffCoV = xASL_stat_ComputeDifferCoV(imCBF,imMask,[],2,imPVprimary,imPVsecondary)
+%          diffCoV = xASL_stat_ComputeDifferCoV(imCBF,imMask,[],2,imPVprimary,imPVsecondary,1)
 %          diffCoV = xASL_stat_ComputeDifferCoV(imCBF,[],0,0,[],[],1)
 % -----------------------------------------------------------------------------------------------------------------------------------------------------
 %
@@ -52,11 +52,11 @@ if nargin < 4 || isempty(bPVC)
 end
 
 if nargin < 5
-	imGM = [];
+	imPVprimary = [];
 end
 
 if nargin < 6
-	imWM = [];
+	imPVsecondary = [];
 end
 
 if nargin < 7 || isempty(b3D)
@@ -64,20 +64,32 @@ if nargin < 7 || isempty(b3D)
 end
 
 if sum(imMask, 'all') < nMinSize 
-    diffCov  = NaN;
+    diffCoV  = NaN;
     return;
 end
 
-if bPVC < 2
-	if ~isempty(imGM) || ~isempty(imWM)
-		error('xASL_stat_ComputeDifferCoV: imGM and imWM should only be provided for bPVC==2.');
+if bPVC == 0 && (~isempty(imPVprimary) || ~isempty(imPVsecondary))
+	error('xASL_stat_ComputeDifferCoV: imPVprimary and imPVsecondary should not be provided for bPVC==0.');
+end
+
+if bPVC == 1
+	if isempty(imPVprimary)
+		error('xASL_stat_ComputeDifferCoV: imPVprimary needs to be provided for bPVC==1.');
+	elseif ~isempty(imPVsecondary)
+		error('xASL_stat_ComputeDifferCoV: imPVsecondary should not be provided for bPVC==1.');
 	end
 end
 
 if bPVC == 2
-	% If running PVC, then need imGM and imWM of the same size as imCBF
-	if (~isequal(size(imCBF),size(imGM))) || (~isequal(size(imCBF),size(imWM)))
-		error('xASL_stat_ComputeDifferCoV: When running PVC, need imGM and imWM of the same size as imCBF');
+	if isempty(imPVprimary)
+		error('xASL_stat_ComputeDifferCoV: imPVprimary needs to be provided for bPVC==2.');
+	elseif isempty(imPVsecondary) % For empty imPVsecondary, we return NaN
+		diffCoV  = NaN;
+		return;
+	end
+	% If running PVC, then need imPVprimary and imPVsecondary of the same size as imCBF
+	if (~isequal(size(imCBF),size(imPVprimary))) || (~isequal(size(imCBF),size(imPVsecondary)))
+		error('xASL_stat_ComputeDifferCoV: When running PVC, need imPVprimary and imPVsecondary of the same size as imCBF');
 	end
 end
 
@@ -90,7 +102,7 @@ tempAverage     = zeros(size(imCBF),'single');
 % Calculate the pseudoCoV as well for partial volume normalization
 if bPVC == 2
 	pseudoCoV    = zeros(size(imCBF),'single');
-	imPseudoCBF  = imGM + 0.3.*imWM;
+	imPseudoCBF  = imPVprimary + 0.3.*imPVsecondary;
 end
     
 % Do for all slices and sum for both in-plane directions

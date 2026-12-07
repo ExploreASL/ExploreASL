@@ -10,7 +10,7 @@ function [x] = xASL_stat_GetROIstatistics(x)
 %   x.S.InputDataStr             - prefix of data files (i.e. before SubjectSession
 %                                  name), to specify which data to compute ROI
 %                                  statistics for (e.g. 'qCBF', 'M0' 'mrc1T1') (REQUIRED)
-%   x.S.NamesROI                 - names of ROIs (REQUIRED)roiC
+%   x.S.NamesROI                 - names of ROIs (REQUIRED)
 %   x.S.SubjectWiseVisualization - true to visualize effect of PVC expansion & ROI
 %                                  creation. Takes computational time
 %                                  (OPTIONAL, DEFAULT=off)
@@ -729,11 +729,8 @@ for iSubject=1:x.dataset.nSubjects
 			% For the case of WholeBrain or WM, we swap the tissue compartments
 			% such that the pGM represents the WholeBrain or WM
 
-			% Skip PVC for certain ROI and mask combination as the result might not be meaningful
-			bSkipPVC = 0;
-
             % pvPrimary is the main tissue type that is investigated
-            % pvSecondary is the other tissue type that is used with PVC
+            % pvSecondary is the other tissue type that is used with PVC (PVC is skipped when pvSecondary is empty)
 
             %   x.S.TissueMaskingLocal - value specifying which subject-wise tissue type we will mask with. Cannot be a vector
             %                        (loop outside this function for multiple tissue types)
@@ -748,7 +745,6 @@ for iSubject=1:x.dataset.nSubjects
 			if ~x.S.IsASL
 				pvPrimary = ones(size(Data3DIm)); % no masking
 				pvSecondary = [];
-				bSkipPVC = 1;
 			else
 				switch x.S.TissueMaskingLocal
                     case 'GM'
@@ -795,7 +791,6 @@ for iSubject=1:x.dataset.nSubjects
 				        pvSecondary = []; % empty
 						pvPrimaryName = 'GM+WM+CSF';
 						pvSecondaryName = 'empty';
-				        bSkipPVC = 1;
                     otherwise
                         error('Unknown tissue type chosen, should be one out of ''GM'', ''WM'', ''CSF'' or combinations of those such as ''GM+WM''');
 				end
@@ -845,7 +840,6 @@ for iSubject=1:x.dataset.nSubjects
 				if ~bMasking(3) % no tissue-masking
                     pvPrimary = ones(size(Data3DIm));
                     pvSecondary = [];
-					bSkipPVC = 1;
 				end
 
 				% Skip tissue masking for Lesions or ROIs
@@ -853,10 +847,8 @@ for iSubject=1:x.dataset.nSubjects
 					pvPrimary = SubjectSpecificMasks(:,:,:,iROI);
                     					
 					if x.S.InputNativeSpace
-						bSkipPVC = 0;% Native-space ROIs have sufficient variation within the lesion vs non-lesions to calculate through PVC
 						pvSecondary = 1-pvPrimary;
 					else
-						bSkipPVC = 1;
 						pvSecondary = [];
 					end
 				end
@@ -951,10 +943,9 @@ for iSubject=1:x.dataset.nSubjects
 
 					%% Diff_CoV, new parameter by Jan Petr
 					% x.S.DAT_Diff_CoV_PVC0(SubjSess,iROI) = xASL_stat_ComputeDifferCoV(Data3DIm, CurrentMaskNotVascular, [], 0);
-					% if ~bSkipPVC
 					% x.S.DAT_Diff_CoV_PVC1(SubjSess,iROI) = xASL_stat_ComputeDifferCoV(Data3DIm, CurrentMaskNotVascular, [], 1, pvPrimary, [], 0);
 					% x.S.DAT_Diff_CoV_PVC2(SubjSess,iROI) = xASL_stat_ComputeDifferCoV(Data3DIm, CurrentMaskNotVascular, [], 2, pvPrimary, pvSecondary, 0);
-					% end
+					
 					%% 4D temporal data calculations - do not always exist
 					if ~isempty(Data4DIm)
 					    % Initialize the precalculated vectors
