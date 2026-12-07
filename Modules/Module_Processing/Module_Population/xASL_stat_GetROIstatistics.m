@@ -897,12 +897,7 @@ for iSubject=1:x.dataset.nSubjects
 						    fileName = [output_ID_noDate '_ROI' xASL_num2str(iROI) '-' namesROIuse{iROI} '_' x.S.SubjectSessionID{SubjSess,1} '_sCoV'];
 						    [pathOutput_sCoV] = xASL_stat_VisualizeSubjectWiseROI(x, CurrentMaskInclVascular, Data3DIm, fileName, pathOutput_sCoV);
     
-						    if bSkipPVC
-							    x.S.DAT_CoV_PVC0(SubjSess,iROI) = xASL_stat_ComputeSpatialCoV(Data3DIm, CurrentMaskInclVascular, [], 0);
-						    else
-							    % No visualization here, because there is no different masking
-							    [x.S.DAT_CoV_PVC0(SubjSess,iROI), x.S.DAT_CoV_PVC2(SubjSess,iROI)] = xASL_stat_ComputeSpatialCoV(Data3DIm, CurrentMaskInclVascular, [], [1, 1], pvPrimary, pvSecondary); % PVC==2, "dual-compartment" (full) PVC (regress pGM & pWM)
-						    end
+							[x.S.DAT_CoV_PVC0(SubjSess,iROI), x.S.DAT_CoV_PVC2(SubjSess,iROI)] = xASL_stat_ComputeSpatialCoV(Data3DIm, CurrentMaskInclVascular, [], [1, 1], pvPrimary, pvSecondary); % PVC==2, "dual-compartment" (full) PVC (regress pGM & pWM)
                         end
 
 						%% D. Now we take the mean etc, after removing vascular masks (ExclVasculara)

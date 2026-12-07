@@ -79,8 +79,10 @@ if nargout<1
 end
 
 if nargout>=2 && bOutput(2)
-	% If running PVC, then need imPVprimary and imPVsecondary of the same size as imCBF
-	if ~isequal(size(imCBF),size(imPVprimary)) || ~isequal(size(imCBF),size(imPVsecondary))
+	if isempty(imPVsecondary)
+		bOutput(2) = 0;
+	elseif ~isequal(size(imCBF),size(imPVprimary)) || ~isequal(size(imCBF),size(imPVsecondary))
+		% If running PVC, then need imPVprimary and imPVsecondary of the same size as imCBF
 		warning('When running PVC, need imPVprimary and imPVsecondary of the same size as imCBF');
 	end
 else

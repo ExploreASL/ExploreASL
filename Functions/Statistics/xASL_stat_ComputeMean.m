@@ -109,7 +109,6 @@ if nargout>=3 && bOutput(3)
 	if isempty(imPVprimary)
 		error('Cannot calculate meanPVC2primary when imPVprimary is not provided');
 	elseif isempty(imPVsecondary)
-		meanPVC2primary = NaN;
 		bOutput(3) = 0;
 	end
 else
@@ -120,7 +119,6 @@ if nargout>=4 && bOutput(4)
 	if isempty(imPVprimary)
 		error('Cannot calculate meanPVC2secondary when imPVprimary are not provided');
 	elseif isempty(imPVsecondary)
-		meanPVC2secondary = NaN;
 		bOutput(4) = 0;
 	end
 else
