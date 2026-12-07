@@ -269,7 +269,7 @@ xASL_delete(rpfile);
 Vorig = spm_vol(InputPath); % Load the original volume
 Yorig = spm_read_vols(Vorig); % Read the image
 
-Vreg = Vorig; % Volume to be register. Either identical to Vorig, or containing edge enhancement
+Vreg = Vorig; % Volume to be registered. Either identical to Vorig, or containing edge enhancement
 rpPath = rpfile; % Path to the RP-file
 
 if x.modules.asl.bMoCoEdgeEnhanced
@@ -411,34 +411,38 @@ if bMultiTE
 % 		end
 %     end
 
-elseif x.modules.asl.bMoCoEdgeEnhanced
-    fprintf('Standard SPM motion estimation\n');
-	% Handles simple datasets but with the edge-based registration, so need to read the results and apply them to the original image    
-    spm_realign(Vreg, flags, bZigZag);
-
-	Vreg = spm_vol(Vreg(1).fname); % Read the updated volumes
-	rp_all = load(rpPath); % Load the rp file written by spm_realign
-
-	for iVol = 1:numel(Vreg)
-		mat_all(:, :, iVol) = Vreg(iVol).mat;
-	end
 else
-    fprintf('Standard SPM motion estimation\n');
-    % Handles simple datasets
-    spm_realign(Vorig, flags, bZigZag); % No reordering or edge-based registration, we can keep the results as they are
+	% In all cases, we run the motion correction in the same way
+    spm_realign(Vreg, flags, bZigZag);
+	
+	if x.modules.asl.bMoCoEdgeEnhanced
+		% For edge enhanced motion correction, we need to read the motion parameters from the temporaty files to apply them correctly
+
+		fprintf('SPM motion estimation with edge enhancement\n');
+		Vreg = spm_vol(Vreg(1).fname); % Read the updated volumes
+		rp_all = load(rpPath); % Load the rp file written by spm_realign
+
+		for iVol = 1:numel(Vreg)
+			mat_all(:, :, iVol) = Vreg(iVol).mat;
+		end
+	else
+		% For standard motion correction - everything is done already
+		fprintf('Standard SPM motion estimation\n');
+	end
 end
 
-% For these special cases, we need to save the updated transformation matrices
-if bMultiTE || x.modules.asl.bMoCoEdgeEnhanced %|| (bMultiPLD && ~x.modules.asl.bTimeEncoded)
+% For the special cases, we still need to apply the motion correction parameters
+% For the standard case - these are already applied and it makes no sense to load and save the files (but note that the end results is the same)
+if x.modules.asl.bMoCoEdgeEnhanced || bMultiTE 
 	% Save the updated matrix TXT
-	writematrix(rp_all, rpfile, 'delimiter', '\t'); 
+	writematrix(rp_all, rpfile, 'delimiter', '\t');
 
 	% Also generate the MAT file - so remove the MAT file first. The values are already stored in mat_all
 	xASL_delete(matFile);
 
 	% Save the updated volume, one by one
 	for iVolume = 1:size(Yorig,4)
-		Vt = Vorig(iVolume);                
+		Vt = Vorig(iVolume);
 		Vt.n = [iVolume 1];
 		Vt.mat = mat_all(:,:,iVolume);
 		spm_write_vol(Vt, Yorig(:,:,:,iVolume)); % Save one 3D volume
