@@ -931,13 +931,8 @@ for iSubject=1:x.dataset.nSubjects
 
 						% In a single function, we calculate PVC0, PVC1, PVC2, and median
                         if maskSize>0
-						    if ~bSkipPVC
-							    [x.S.DAT_mean_PVC0(SubjSess,iROI), x.S.DAT_mean_PVC1(SubjSess,iROI), x.S.DAT_mean_PVC2(SubjSess,iROI), ~, x.S.DAT_median_PVC0(SubjSess,iROI)] = ...
-								    xASL_stat_ComputeMean(Data3DIm, CurrentMaskExclVascular, [], [1 1 1 1 1], pvPrimary, pvSecondary);
-						    else
-							    [x.S.DAT_mean_PVC0(SubjSess,iROI), x.S.DAT_mean_PVC1(SubjSess,iROI), ~, ~, x.S.DAT_median_PVC0(SubjSess,iROI)] = ...
-								    xASL_stat_ComputeMean(Data3DIm, CurrentMaskExclVascular, [], [1 1 0 0 1], pvPrimary, pvSecondary);
-                            end
+							[x.S.DAT_mean_PVC0(SubjSess,iROI), x.S.DAT_mean_PVC1(SubjSess,iROI), x.S.DAT_mean_PVC2(SubjSess,iROI), ~, x.S.DAT_median_PVC0(SubjSess,iROI)] = ...
+								xASL_stat_ComputeMean(Data3DIm, CurrentMaskExclVascular, [], [1 1 1 0 1], pvPrimary, pvSecondary);
                         end
 					end
 
