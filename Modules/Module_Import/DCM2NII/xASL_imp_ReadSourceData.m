@@ -79,12 +79,14 @@ function xASL_imp_ReadSourceData_CheckLastElement(x)
     % Get last element
     lastElement = lower(x.modules.import.imPar.folderHierarchy{end});
 
+    % Remove regular expression starting & ending annotations
     if strcmp(lastElement(1), '^')
         lastElement = lastElement(2:end);
     end
     if strcmp(lastElement(end), '$')
         lastElement = lastElement(1:end-1);
     end
+    lastElement = strrep(lastElement, '.*', '_'); % Remove regular expression anything
 
     % List of known file extensions (formatted as regular expression)
     % Note that any double \\ slashes in the sourceStructure.json have been replaced by a single by now
