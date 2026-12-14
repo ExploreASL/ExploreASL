@@ -708,6 +708,15 @@ end
 % Check if there is Decoding Matrix as input
 %(some datasets will have a decoding matrix that we can use directly in the decoding part)
 
+% Set default for edge enhanced motion correction
+if ~isfield(x.modules.asl, 'bMoCoEdgeEnhanced') || isempty(x.modules.asl.bMoCoEdgeEnhanced)
+	if x.Q.nUniqueInitial_PLD>1 || x.modules.asl.bTimeEncoded
+		x.modules.asl.bMoCoEdgeEnhanced = true;
+	else
+		x.modules.asl.bMoCoEdgeEnhanced = false;
+	end
+end
+
 
 %% 5. Session merging
 % Initialization

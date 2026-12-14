@@ -103,11 +103,6 @@ end
 if x.Q.nUniqueInitial_PLD>1
 	% Here, we consider only simple multiPLD for averaging across PLDs
     bMultiPLD = 1;
-
-	% Note that TimeEncoded is a special case and needs to be treated separately. Therefore, we make sure this flag is initialized
-	if ~isfield(x.modules.asl, 'bTimeEncoded')
-		x.modules.asl.bTimeEncoded = false;
-	end
 else
     bMultiPLD = 0;
 end
@@ -116,15 +111,6 @@ if x.Q.nUniqueEchoTime>1
     bMultiTE = 1;
 else
     bMultiTE = 0;
-end
-
-% Set default for edge enhanced motion correction
-if ~isfield(x.modules.asl, 'bMoCoEdgeEnhanced') || isempty(x.modules.asl.bMoCoEdgeEnhanced)
-	if bMultiPLD || x.modules.asl.bTimeEncoded
-		x.modules.asl.bMoCoEdgeEnhanced = true;
-	else
-		x.modules.asl.bMoCoEdgeEnhanced = false;
-	end
 end
 
 %% File management
@@ -414,42 +400,40 @@ if bMultiTE
 else
 	% In all cases, we run the motion correction in the same way
     spm_realign(Vreg, flags, bZigZag);
-	
+
+	% For all datasets, we read the motion parameters from the registration/temporary files and apply them to the original files (original and temporary might be identical)
+	Vreg = spm_vol(Vreg(1).fname); % Read the updated volumes
+	rp_all = load(rpPath); % Load the rp file written by spm_realign
+
+	for iVol = 1:numel(Vreg)
+		mat_all(:, :, iVol) = Vreg(iVol).mat;
+	end
+
+	% Print which MoCo type is used
 	if x.modules.asl.bMoCoEdgeEnhanced
-		% For edge enhanced motion correction, we need to read the motion parameters from the temporaty files to apply them correctly
-
 		fprintf('SPM motion estimation with edge enhancement\n');
-		Vreg = spm_vol(Vreg(1).fname); % Read the updated volumes
-		rp_all = load(rpPath); % Load the rp file written by spm_realign
-
-		for iVol = 1:numel(Vreg)
-			mat_all(:, :, iVol) = Vreg(iVol).mat;
-		end
 	else
-		% For standard motion correction - everything is done already
 		fprintf('Standard SPM motion estimation\n');
 	end
 end
 
-% For the special cases, we still need to apply the motion correction parameters
-% For the standard case - these are already applied and it makes no sense to load and save the files (but note that the end results is the same)
-if x.modules.asl.bMoCoEdgeEnhanced || bMultiTE 
-	% Save the updated matrix TXT
-	writematrix(rp_all, rpfile, 'delimiter', '\t');
+% Save the motion correction parameters (for the standard case, these are already saved in the correct file)
 
-	% Also generate the MAT file - so remove the MAT file first. The values are already stored in mat_all
-	xASL_delete(matFile);
+% Save the updated matrix TXT
+writematrix(rp_all, rpfile, 'delimiter', '\t');
 
-	% Save the updated volume, one by one
-	for iVolume = 1:size(Yorig,4)
-		Vt = Vorig(iVolume);
-		Vt.n = [iVolume 1];
-		Vt.mat = mat_all(:,:,iVolume);
-		spm_write_vol(Vt, Yorig(:,:,:,iVolume)); % Save one 3D volume
-	end
-	mat = mat_all;
-	save(matFile, 'mat'); % Save also the MAT file - NIfTI header and MAT-file contain the same information, but that's what normally happens after spm_realign
-end
+% Also generate the MAT file - so remove the MAT file first. The values are already stored in mat_all
+xASL_delete(matFile);
+
+% Save the updated volume, one by one
+%for iVolume = 1:size(Yorig,4)
+%	Vt = Vorig(iVolume);
+%	Vt.n = [iVolume 1];
+%	Vt.mat = mat_all(:,:,iVolume);
+%	spm_write_vol(Vt, Yorig(:,:,:,iVolume)); % Save one 3D volume
+%end
+mat = mat_all;
+save(matFile, 'mat'); % Save also the MAT file - NIfTI header and MAT-file contain the same information, but that's what normally happens after spm_realign
 
 % Delete the temporary files
 xASL_delete(InputPathTemp);
