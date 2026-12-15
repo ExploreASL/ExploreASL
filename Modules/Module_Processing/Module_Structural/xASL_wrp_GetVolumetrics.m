@@ -38,6 +38,7 @@ xASL_adm_CreateDir(x.D.TissueVolumeDir); % only create folder if it doesn't exis
 
 %% For CAT12 segmentation
 if xASL_exist(pathCAT12Volume, 'file')
+    % PM: here, we prioritize older pre-existing CAT12 volumes over new SPM8 volumes; because we assume CAT12 is newer and better
     volumeCAT12 = load(pathCAT12Volume, '-mat');
 
     tableCAT12 = {'File' 'GM_volume_L' 'WM_volume_L' 'CSF_volume_L'};
