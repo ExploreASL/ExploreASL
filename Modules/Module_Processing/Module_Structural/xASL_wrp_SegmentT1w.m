@@ -300,7 +300,7 @@ if xASL_stat_SumNan(LesionIM(:))>0
     % Mix the DARTEL (non-linear) and SPM (uniform) flowfields based on Euclidian distance matrix
     FlowfieldImage = xASL_wrp_CombineFlowFields(x, Path_Transf_SPM, Path_Transf_DARTEL, LesionIM);
     xASL_io_SaveNifti(Path_Transf_SPM, x.P.Path_y_T1, FlowfieldImage, [], false);
-    xASL_Move(Path_Transf_DARTEL, x.P.Path_y_T1, true);
+    xASL_delete(Path_Transf_DARTEL);
 else % if no lesion existed, keep the non-linear flowfield (if it exists, otherwise take the SPM flowfield)
     if xASL_exist(Path_Transf_DARTEL, 'file')
         xASL_Move(Path_Transf_DARTEL, x.P.Path_y_T1, true);
