@@ -181,6 +181,18 @@ nii_despotOrig_despotFA2 = xASL_adm_GetFileList(dir_despotOrig, ['^' subject '_s
 %% 0.   Copy rawdata->derivatives
 if ~x.mutex.HasState('000_CopyRawdata')
 
+    if isempty(nii_dceOrig)
+        warning('DCE NIfTI missing, skipping');
+        x.mutex.Unlock();
+        result = true;
+        return;        
+    elseif isempty(nii_despotOrig_despotIR) || isempty(nii_despotOrig_despotFA1) || isempty(nii_despotOrig_despotFA2)
+        warning('T1 mapping NIfTIs missing, skipping');
+        x.mutex.Unlock();
+        result = true;
+        return;        
+    end
+
     fprintf('\n\n\n%s\n', '=========================================================================');
     fprintf('%s\n', '0. Copying rawdata->derivatives');
     fprintf('%s\n\n\n\n', '=========================================================================');
