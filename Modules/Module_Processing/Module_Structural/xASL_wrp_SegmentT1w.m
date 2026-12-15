@@ -133,6 +133,10 @@ if ~isfield(x.Seg,'Method')
 elseif ~strcmpi(x.Seg.Method, 'default') && ~strcmpi(x.Seg.Method, 'DARTEL') && ~strcmpi(x.Seg.Method, 'GS')
     warning(['Wrong x.Seg.Method: ' xASL_num2str(x.Seg.Method) ', using default setting instead']);
     x.Seg.Method = 'default';
+elseif strcmp(x.Seg.Method, 'gs')
+    x.Seg.Method = 'GS';
+elseif strcmp(x.Seg.Method, 'dartel')
+    x.Seg.Method = 'DARTEL';
 end
 
 % If TRUE, then additionally saves the flow field of the affine+DCT normalization (low degree of freedom non-linear)
@@ -222,7 +226,7 @@ if x.Seg.SaveIntermedFlowField
     switch x.Seg.Method
         case 'DARTEL'
             nSteps = 6;
-        case 'GS'
+        case {'default' 'GS'}
             nSteps = 6;
     end
     for iStep = 1:nSteps
