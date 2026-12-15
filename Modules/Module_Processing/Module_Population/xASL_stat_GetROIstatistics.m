@@ -562,6 +562,10 @@ for iSubject=1:x.dataset.nSubjects
 
         % Define PV map paths
 		% Run this only once for the first session for the standard space mode, because all share the same maps
+        % -> -> 
+        % -> -> -> However, this breaks if there are 2 sessions and a PV file is absent, because it will continue only for the 
+        % first session and not the second!!!
+
 		if x.S.InputNativeSpace
             PathGM = x.P.Path_PVgm;
             PathWM = x.P.Path_PVwm;
@@ -574,7 +578,6 @@ for iSubject=1:x.dataset.nSubjects
             PathWMH = fullfile(x.D.PopDir, ['PV_WMH_SEGM_' x.SUBJECTS{iSubject} '.nii']);
         end
 
-        if x.S.InputNativeSpace || iSess == 1 % for standard space, only reload this for each first session
 	        if x.S.IsASL
 		        %% 4.a Load partial volume maps
                 if xASL_exist(PathGM, 'file')
@@ -609,7 +612,6 @@ for iSubject=1:x.dataset.nSubjects
 			        pCSF = max(0, pCSF - pWMH);
 		        end
 	        end
-        end
 
 		% Here starts the real repetition for all session for the standard space mode
 		% for iSess=1:nSessions % NB this is not x.nSession
