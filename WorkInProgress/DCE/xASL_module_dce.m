@@ -132,6 +132,9 @@ x.P.Path_PVgm = fullfile(x.dir.SESSIONDIR, 'PVgm.nii');
 x.P.Path_PVwm = fullfile(x.dir.SESSIONDIR, 'PVwm.nii');
 x.P.Path_PVcsf = fullfile(x.dir.SESSIONDIR, 'PVcsf.nii');
 x.P.Path_PV_T1w = fullfile(x.dir.SESSIONDIR, 'PVt1w.nii');
+x.P.Path_PVwmh = fullfile(x.dir.SESSIONDIR, 'PVwmh.nii');
+x.P.Path_PVnawm = fullfile(x.dir.SESSIONDIR, 'PVnawm.nii');
+x.P.Path_PVcorpuscallosum = fullfile(x.dir.SESSIONDIR, 'PVcorpuscallosum.nii');
 
 x.P.Path_y_DCE = fullfile(x.dir.SESSIONDIR, 'y_DCE.nii');
 x.P.Path_AIF = fullfile(x.dir.SESSIONDIR, 'AIF.mat');
@@ -336,16 +339,39 @@ if ~x.mutex.HasState('040_PVmaps')
     xASL_im_PreSmooth(x.P.Path_rDCE4D, x.P.Path_c2T1, x.P.Path_PVwm, optimFWHM_Res_mm);
     xASL_im_PreSmooth(x.P.Path_rDCE4D, x.P.Path_c3T1, x.P.Path_PVcsf, optimFWHM_Res_mm);
     xASL_im_PreSmooth(x.P.Path_rDCE4D, x.P.Path_T1, x.P.Path_PV_T1w, optimFWHM_Res_mm); % for computing TC
+    xASL_im_PreSmooth(x.P.Path_rDCE4D, x.P.Path_WMH_SEGM, x.P.Path_PVwmh, optimFWHM_Res_mm); % WMH
 
     xASL_spm_reslice(x.P.Path_rDCE4D, x.P.Path_PVgm, [], [], x.settings.Quality, x.P.Path_PVgm);
     xASL_spm_reslice(x.P.Path_rDCE4D, x.P.Path_PVwm, [], [], x.settings.Quality, x.P.Path_PVwm);
     xASL_spm_reslice(x.P.Path_rDCE4D, x.P.Path_PVcsf, [], [], x.settings.Quality, x.P.Path_PVcsf);
     xASL_spm_reslice(x.P.Path_rDCE4D, x.P.Path_PV_T1w, [], [], x.settings.Quality, x.P.Path_PV_T1w);
+    xASL_spm_reslice(x.P.Path_rDCE4D, x.P.Path_PVwmh, [], [], x.settings.Quality, x.P.Path_PVwmh);
 
     % Create y_DCE transformation field
     niiT1w = xASL_io_ReadNifti(x.P.Path_T1);
     resSrc = niiT1w.hdr.pixdim(2:4);
     xASL_im_PreSmooth(x.P.Path_rDCE4D, x.P.Path_y_T1, x.P.Path_y_DCE, [], resSrc);
+
+
+    %% Create corpus callosum ROI from Desikan-Killiani atlas
+    x.P.Path_DK_AtlasTemp = fullfile(x.dir.SESSIONDIR, 'DK_AtlasTemp.nii');
+    xASL_Copy(x.D.Atlas.Desikan_Killiany_MNI_SPM12, x.P.Path_DK_AtlasTemp, 1);
+    
+    atlasTempIM = xASL_io_Nifti2Im(x.P.Path_DK_AtlasTemp);
+    DK_CC_ROIs = [22:26 31 66];
+    CC_ROI_image = ismember(atlasTempIM, DK_CC_ROIs);
+    
+    % Presmooth and downsample
+    xASL_io_SaveNifti(x.P.Path_DK_AtlasTemp, x.P.Path_DK_AtlasTemp, CC_ROI_image, [], 0);
+    xASL_im_PreSmooth(x.P.Path_rDCE4D, x.P.Path_DK_AtlasTemp, x.P.Path_DK_AtlasTemp, optimFWHM_Res_mm);
+    xASL_spm_deformations(x, {x.P.Path_DK_AtlasTemp}, {x.P.Path_DK_AtlasTemp}, 1, x.P.Path_rDCE4D, [], x.P.Path_y_DCE); % Deform to native space
+    
+    % Mask leniently
+    atlasTempIM = xASL_io_Nifti2Im(x.P.Path_DK_AtlasTemp);
+    atlasTempIM = atlasTempIM>0.1;
+    xASL_io_SaveNifti(x.P.Path_DK_AtlasTemp, x.P.Path_PVcorpuscallosum, atlasTempIM, [], 0);
+    xASL_delete(x.P.Path_DK_AtlasTemp);
+
 
     x.mutex.AddState('040_PVmaps');
     x.mutex.DelState('050_AIF');
@@ -527,10 +553,20 @@ if ~x.mutex.HasState('080_QC')
     pvGM = xASL_io_Nifti2Im(x.P.Path_PVgm);
     pvWM = xASL_io_Nifti2Im(x.P.Path_PVwm);
     pvCSF = xASL_io_Nifti2Im(x.P.Path_PVcsf);
+    pvWMH = xASL_io_Nifti2Im(x.P.Path_PVwmh);
+    pvCC = xASL_io_Nifti2Im(x.P.Path_PVcorpuscallosum);
 
     maskGM = pvGM>(pvWM+pvCSF) & (pvGM+pvWM+pvCSF)>0.1;
     maskWM = pvWM>(pvGM+pvCSF) & (pvGM+pvWM+pvCSF)>0.1;
     maskWB = (pvGM+pvWM)>pvCSF & (pvGM+pvWM+pvCSF)>0.1;
+    
+    % NAWM, WMH, corpus callosum (CC)
+    maskNAWM = maskWM>0.5;
+    maskWMH = maskNAWM & pvWMH>0.1;
+    maskNAWM = maskNAWM - maskWMH;
+    
+    maskCC = pvCC>0.5;
+
 
     % A. Mean, SD, SNR of DCE
     IM_rDCE4D = xASL_io_Nifti2Im(x.P.Path_rDCE4D);
@@ -653,7 +689,25 @@ if ~x.mutex.HasState('080_QC')
     x.Output.DCE.DCE_Ktrans_Parenchyma_min = min(imKtrans(maskWB));
     x.Output.DCE.DCE_Ktrans_Parenchyma_max = max(imKtrans(maskWB));
 
+    % NAWM
+    robustMaskNAWM = maskNAWM & isfinite(imKtrans);
+    kTransValues = imKtrans(robustMaskNAWM);
+    kTransWeights = Rsquared(robustMaskNAWM);
+    x.Output.DCE.DCE_Ktrans_NAWM_robustMean = sum(kTransValues.*kTransWeights)./sum(kTransWeights(:));
     
+    % WMH
+    robustMaskWMH = maskWMH & isfinite(imKtrans);
+    kTransValues = imKtrans(robustMaskWMH);
+    kTransWeights = Rsquared(robustMaskWMH);
+    x.Output.DCE.DCE_Ktrans_WMH_robustMean = sum(kTransValues.*kTransWeights)./sum(kTransWeights(:));
+
+    % CC
+    robustMaskCC = maskCC & isfinite(imKtrans);
+    kTransValues = imKtrans(robustMaskCC);
+    kTransWeights = Rsquared(robustMaskCC);
+    x.Output.DCE.DCE_Ktrans_CC_robustMean = sum(kTransValues.*kTransWeights)./sum(kTransWeights(:));
+    
+
     %% I. Vp 
     imVp = xASL_io_Nifti2Im(x.P.Path_Vp);
     
@@ -688,6 +742,26 @@ if ~x.mutex.HasState('080_QC')
     x.Output.DCE.DCE_Vp_Parenchyma_max = max(imVp(maskWB));
 
     x.Output.DCE.DCE_nVolumes = nVolumes;
+
+    % NAWM
+    robustMaskNAWM = maskNAWM & isfinite(imVp);
+    VpValues = imVp(robustMaskNAWM);
+    VpWeights = Rsquared(robustMaskNAWM);
+    x.Output.DCE.DCE_Vp_NAWM_robustMean = sum(VpValues.*VpWeights)./sum(VpWeights(:));
+    
+    % WMH
+    robustMaskWMH = maskWMH & isfinite(imVp);
+    VpValues = imVp(robustMaskWMH);
+    VpWeights = Rsquared(robustMaskWMH);
+
+    x.Output.DCE.DCE_Vp_WMH_robustMean = sum(VpValues.*VpWeights)./sum(VpWeights(:));
+
+    % CC
+    robustMaskCC = maskCC & isfinite(imVp);
+    VpValues = imVp(robustMaskCC);
+    VpWeights = Rsquared(robustMaskCC);
+    x.Output.DCE.DCE_Vp_CC_robustMean = sum(VpValues.*VpWeights)./sum(VpWeights(:));
+
 
     save(PathX, 'x'); % future: do this in each xWrapper
 
@@ -755,6 +829,10 @@ end
 % %    xASL_delete(.....);
 % %    xASL_delete(.....);
 % end
+
+
+
+
 
 
 
