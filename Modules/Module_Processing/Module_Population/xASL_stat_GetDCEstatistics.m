@@ -76,7 +76,13 @@ end
 fieldsAre = fields(DCE_QC);
 for iField = 1:length(fieldsAre)
     ParticipantsColumn = x.SUBJECTS(:);
-    ParticipantsColumn(:,2) = num2cell(DCE_QC.(fieldsAre{iField}));
+    tempCell = num2cell(DCE_QC.(fieldsAre{iField}));
+    if size(ParticipantsColumn, 1)==0.5*size(tempCell,1) && size(tempCell, 2) == 1
+        % Take only the first session; it probably created two sessions because ASL has two sessions as well (TheriniBio study)
+        % >>>>>>>>>>>>>>>>>> PM: CAREFUL this only applies to a study where ASL has multiple sessions but DCE only a single session!!!!!!
+        ParticipantsColumn(:,3) = tempCell(1:2:end-1);
+    end
+    ParticipantsColumn(:,2) = {'ASL_1'};
     xASL_bids_Add2ParticipantsTSV(ParticipantsColumn, fieldsAre{iField}, x);
 end
 
