@@ -213,7 +213,7 @@ for iIm=1:numel(ImIn)
         return;
     end
 
-    if xASL_stat_SumNan(IM{iIm}(:))==0 && iIm>1
+    if sum(IM{iIm}, 'all', 'omitnan')==0 && iIm>1
         fprintf('%s\n', ['Warning, xASL_vis_CreateVisualFig: ' FileName ' overlay image is empty']);
         IM{iIm} = zeros(size(IM{1}));
     else
@@ -237,9 +237,9 @@ for iIm=1:numel(ImIn)
         % first do this for the mask
         if bWhite
             % do the same for the mask, allowing to switch background to white
-            if xASL_stat_SumNan(MaskIn{iIm}(:)==0)==0 % in case there is no mask
+            if sum(MaskIn{iIm}==0, 'all', 'omitnan')==0 % in case there is no mask
                 % create a mask from the data
-                CornerMask = logical(zeros(size(IM{iIm})));
+                CornerMask = false(size(IM{iIm}));
                 CornerMask(1,1,1) = 1;
                 CornerMask(end,1,1) = 1;
                 CornerMask(1,end,1) = 1;
@@ -253,18 +253,18 @@ for iIm=1:numel(ImIn)
                 if sum(Regions(:))>0
                     % get the largest region
                     for iR=1:length(Regions)
-                        SizeRegion(iR,1)=sum(sum(sum(Regions==iR)));
+                        SizeRegion(iR,1)=sum(Regions==iR, 'all');
                     end
                     IndexLargestRegion = find(SizeRegion==max(SizeRegion(:)));
                     % if all corners lie in this region, make this the mask
-                    if sum(sum(sum(Regions==IndexLargestRegion & CornerMask)))==8
+                    if sum(Regions==IndexLargestRegion & CornerMask, 'all')==8
                         MaskIn{iIm} = Regions~=IndexLargestRegion;
                     else
-                        MaskIn{iIm} = logical(ones(121,145,121));
+                        MaskIn{iIm} = true(121,145,121);
                         % keep the mask full, we cannot mask
                     end
                 else
-                    MaskIn{iIm} = logical(ones(121,145,121));
+                    MaskIn{iIm} = true(121,145,121);
                     % keep the mask full, we cannot mask
                 end
             end
@@ -276,40 +276,40 @@ for iIm=1:numel(ImIn)
         IM{iIm} = xASL_vis_TransformData2View(IM{iIm}(:,:,:,1), x);
 
         %% b. Clipping image intensities for image layer
-        if MaxWindow{iIm}~=0
-            MaxInt1 = MaxWindow{iIm};
-            MaxInt2 = MaxWindow{iIm};
-        else
-            MaxInt1 = 0.99; % default
-            MaxInt2 = 0.975;
-        end
-
         if bClip(iIm)
-            IM{iIm} = xASL_im_ClipExtremes(IM{iIm}, MaxInt1, 0, 0);
-            % this function clips the image, to avoid a too large viewing window
-        end
+			if MaxWindow{iIm}~=0
+				MaxInt1 = MaxWindow{iIm};
+				MaxInt2 = MaxWindow{iIm};
+			else
+				MaxInt1 = 0.99; % default
+				MaxInt2 = 0.975;
+			end
 
-        Um = unique(IM{iIm}(:));
-        if length(Um)==1 && Um==0
-            fprintf('%s\n', ['Warning, xASL_vis_CreateVisualFig: ' FileName ' image cannot be intensity clipped, skipping...']);
-            return;
-        end
 
-        SortInt = sort(IM{iIm}(:));
-        MaxInt2 = SortInt(round(MaxInt2*length(SortInt)));
+			IM{iIm} = xASL_im_ClipExtremes(IM{iIm}, MaxInt1, 0, 0);
+			% this function clips the image, to avoid a too large viewing window
 
-        if bVerbose && iIm==1
-            fprintf('%s\n', ['Min & max value were [' xASL_num2str(min(IM{iIm}(:))) ' ' xASL_num2str(MaxInt2) '] for background image']);
-        elseif bVerbose
-            fprintf('%s\n', ['Min & max value were [' xASL_num2str(min(IM{iIm}(:))) ' ' xASL_num2str(MaxInt2) '] for overlay image ' xASL_num2str(iIm-1)]);
-        end
 
-        if bClip(iIm)
-            IM{iIm}(IM{iIm}>MaxInt2) = MaxInt2;
-            IM{iIm} = IM{iIm} ./MaxInt2;
-            % Here we set the 5th upper percentile as maximum intensity,
-            % this is an arbitrary windowing level setting that often works
-        end
+			Um = unique(IM{iIm}(:));
+			if length(Um)==1 && Um==0
+				fprintf('%s\n', ['Warning, xASL_vis_CreateVisualFig: ' FileName ' image cannot be intensity clipped, skipping...']);
+				return;
+			end
+
+			SortInt = sort(IM{iIm}(:));
+			MaxInt2 = SortInt(round(MaxInt2*length(SortInt)));
+
+			if bVerbose && iIm==1
+				fprintf('%s\n', ['Min & max value were [' xASL_num2str(min(IM{iIm}(:))) ' ' xASL_num2str(MaxInt2) '] for background image']);
+			elseif bVerbose
+				fprintf('%s\n', ['Min & max value were [' xASL_num2str(min(IM{iIm}(:))) ' ' xASL_num2str(MaxInt2) '] for overlay image ' xASL_num2str(iIm-1)]);
+			end
+
+			IM{iIm}(IM{iIm}>MaxInt2) = MaxInt2;
+			IM{iIm} = IM{iIm} ./MaxInt2;
+			% Here we set the 5th upper percentile as maximum intensity,
+			% this is an arbitrary windowing level setting that often works
+		end
 
         %% c) Convert image layer to colors
         SzC = size(ColorMap{iIm},1);
