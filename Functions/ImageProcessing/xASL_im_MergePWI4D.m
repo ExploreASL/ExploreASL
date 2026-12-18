@@ -56,6 +56,14 @@ for iSpace = 1:2
 		% Load NIfTI and JSON
 		if xASL_exist(pathCurrentPWI4D, 'file')
 			[imPWI4Dcurrent, jsonPWI4Dcurrent] = xASL_io_Nifti2Im(pathCurrentPWI4D, [], [], false); % We don't interpret or convert variables in this function
+            
+            if isfield(jsonPWI4Dcurrent, 'Q')
+                fieldsQ = fields(jsonPWI4Dcurrent.Q);
+                for iField=1:length(fieldsQ)
+                    jsonPWI4Dcurrent.(fieldsQ{iField}) = jsonPWI4Dcurrent.Q.(fieldsQ{iField});
+                end
+            end
+
 		else
 			% If one of the sessions are missing, then we issue an error
 			error(['Cannot concatenate sessions: session '  x.modules.asl.sessionsToMerge{iSession} ' is missing']);
