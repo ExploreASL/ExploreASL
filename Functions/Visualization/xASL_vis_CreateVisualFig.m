@@ -298,7 +298,7 @@ for iIm=1:numel(ImIn)
 			MaxInt2 = SortInt(round(MaxInt2*length(SortInt)));
 
 			if MaxInt2<=0
-				MaxInt2 = max(IM{iIm}(:)); % >97.5% zeros: fall back to the image maximum
+				MaxInt2 = max(IM{iIm}, [], 'all'); % >97.5% zeros: fall back to the image maximum
 			end
 			
 			if bVerbose && iIm==1
