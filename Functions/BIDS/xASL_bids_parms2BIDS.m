@@ -363,7 +363,11 @@ end
 
 % If we convert to Legacy, we make sure to properly initialize the field outParms.Q.PulseSequenceType
 if ~bOutBids
-	outParms.Q = xASL_adm_DefineASLReadout(outParms.Q, bVerbose);
+	PulseSequenceDetails = '';
+	if isfield(outParms, 'PulseSequenceDetails')
+		PulseSequenceDetails = outParms.PulseSequenceDetails;
+	end
+	outParms.Q = xASL_adm_DefineASLReadout(outParms.Q, PulseSequenceDetails, bVerbose);
 end
 
 % We check and correctly rename the discontinued Legacy fields that require a more complicated conversion than is done using xASL_io_CheckDeprecatedFieldsX
