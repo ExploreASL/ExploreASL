@@ -118,7 +118,8 @@ if x.MagneticFieldStrength < 3.1 && isempty(x.Q.AcquisitionVoxelSize)
 	if strcmpi(x.Q.PulseSequenceType, 'spiral') && strcmpi(x.Q.MRAcquisitionType, '3D')
 		% GE tends to upsample their spiral acquisitions 2 times from acquisition resolution of 3.2-3.8 to reconstructed resolution of 1.6-1.9mm voxels
 		% For non-GE, or in-plane resolution higher than 2mm, we can't assume that the reconstruction was upsampled and we leave the native resolution intact
-		if regexpi(x.Q.Vendor, 'GE') && NativeResolution(1) < 2
+		% regexpi returns [] for non-GE vendors; ~isempty makes it safe for &&.
+		if ~isempty(regexpi(x.Q.Vendor, 'GE', 'once')) && NativeResolution(1) < 2
 			% The individual resolution will also depend on the FOV, so we cannot set a fixed resolution but rather modify it based on the native resolution
 			if isempty(x.Q.NumberOfArms)
 				warning('Number of spirals not defined for a GE sequence, defaulting to 8 arms');

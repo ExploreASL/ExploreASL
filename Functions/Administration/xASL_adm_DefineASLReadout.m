@@ -1,12 +1,13 @@
-function [xQ] = xASL_adm_DefineASLReadout(xQ, bVerbose)
+function [xQ] = xASL_adm_DefineASLReadout(xQ, PulseSequenceDetails, bVerbose)
 %xASL_adm_DefineASLReadout Obtain ASL readout type for readout-specific image processing
 %
-% FORMAT: [xQ] = xASL_adm_DefineASLReadout(xQ, bVerbose)
+% FORMAT: [xQ] = xASL_adm_DefineASLReadout(xQ, PulseSequenceDetails, bVerbose)
 %
 % INPUT:
 %   xQ                   - x.Q structure containing all input parameters (REQUIRED)
 %   xQ.MRAcquisitionType - dimensionality of readout (2D or 3D) (OPTIONAL)
 %   xQ.Vendor            - Either 'GE', 'Philips', 'Siemens' (OPTIONAL)
+%   PulseSequenceDetails - sequence description used to infer spiral readout (OPTIONAL, DEFAULT='')
 %   bVerbose             - verbose output (OPTIONAL, DEFAULT=true)
 %
 % OUTPUT:
@@ -26,7 +27,11 @@ function [xQ] = xASL_adm_DefineASLReadout(xQ, bVerbose)
 % __________________________________
 
 %% Check quantification fields MRAcquisitionType & xQ.PulseSequenceType
-if nargin<2 || isempty(bVerbose)
+if nargin<2 || isempty(PulseSequenceDetails)
+    PulseSequenceDetails = '';
+end
+
+if nargin<3 || isempty(bVerbose)
     bVerbose = true;
 end
 
@@ -83,6 +88,13 @@ if isfield(xQ, 'PulseSequenceType') && ~isempty(xQ.PulseSequenceType)
         warning(['Unknown ASL readout PulseSequenceType: ' xASL_num2str(pstRaw) '; falling back to inference']);
         xQ = rmfield(xQ, 'PulseSequenceType');
     end
+end
+
+% Clear sequence details take precedence over vendor-based readout guesses.
+if (~isfield(xQ, 'PulseSequenceType') || isempty(xQ.PulseSequenceType)) ...
+        && isfield(xQ, 'MRAcquisitionType') && strcmpi(xQ.MRAcquisitionType, '3D') ...
+        && ~isempty(regexpi(PulseSequenceDetails, 'spiral', 'once'))
+    xQ.PulseSequenceType = 'spiral';
 end
 
 %% Check vendor field

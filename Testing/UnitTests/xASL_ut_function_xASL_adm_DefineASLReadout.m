@@ -41,7 +41,7 @@ xQ = struct;
 xQ.PulseSequenceType = '3D_SPRIAL';
 xQ.Manufacturer      = 'Siemens';
 xQ.MRAcquisitionType = '3D';
-xQ = xASL_adm_DefineASLReadout(xQ, false);
+xQ = xASL_adm_DefineASLReadout(xQ, [], false);
 
 testCondition = true;
 if ~isfield(xQ, 'PulseSequenceType') || ~strcmpi(xQ.PulseSequenceType, 'spiral')
@@ -65,7 +65,7 @@ xQ = struct;
 xQ.PulseSequenceType = 'tgse';
 xQ.Vendor            = 'Siemens';
 xQ.MRAcquisitionType = '3D';
-xQ = xASL_adm_DefineASLReadout(xQ, false);
+xQ = xASL_adm_DefineASLReadout(xQ, [], false);
 
 testCondition = true;
 if ~isfield(xQ, 'PulseSequenceType') || ~strcmpi(xQ.PulseSequenceType, 'GRASE')
@@ -86,7 +86,7 @@ xQ = struct;
 xQ.PulseSequenceType = 'ep2d_asl';
 xQ.Vendor            = 'Siemens';
 xQ.MRAcquisitionType = '2D';
-xQ = xASL_adm_DefineASLReadout(xQ, false);
+xQ = xASL_adm_DefineASLReadout(xQ, [], false);
 
 testCondition = true;
 if ~isfield(xQ, 'PulseSequenceType') || ~strcmpi(xQ.PulseSequenceType, 'EPI')
@@ -107,7 +107,7 @@ xQ = struct;
 xQ.PulseSequenceType = 'FFE-EPI';
 xQ.Vendor            = 'Philips';
 xQ.MRAcquisitionType = '2D';
-xQ = xASL_adm_DefineASLReadout(xQ, false);
+xQ = xASL_adm_DefineASLReadout(xQ, [], false);
 
 testCondition = true;
 if ~isfield(xQ, 'PulseSequenceType') || ~strcmpi(xQ.PulseSequenceType, 'EPI')
@@ -128,7 +128,7 @@ xQ = struct;
 xQ.PulseSequenceType = 'spiral';
 xQ.Manufacturer      = 'Siemens';
 xQ.MRAcquisitionType = '3D';
-xQ = xASL_adm_DefineASLReadout(xQ, false);
+xQ = xASL_adm_DefineASLReadout(xQ, [], false);
 
 testCondition = true;
 if ~isfield(xQ, 'Vendor') || ~strcmpi(xQ.Vendor, 'Siemens')
@@ -151,7 +151,7 @@ testTime = tic;
 xQ = struct;
 xQ.Manufacturer      = 'Seimens';
 xQ.MRAcquisitionType = '3D';
-xQ = xASL_adm_DefineASLReadout(xQ, false);
+xQ = xASL_adm_DefineASLReadout(xQ, [], false);
 
 testCondition = true;
 if ~isfield(xQ, 'Vendor') || ~strcmpi(xQ.Vendor, 'Siemens')
@@ -171,7 +171,7 @@ testTime = tic;
 xQ = struct;
 xQ.PulseSequenceType = 'spiral';
 xQ.MRAcquisitionType = '3D';
-xQ = xASL_adm_DefineASLReadout(xQ, false);
+xQ = xASL_adm_DefineASLReadout(xQ, [], false);
 
 testCondition = true;
 if ~isfield(xQ, 'Vendor') || ~strcmpi(xQ.Vendor, 'GE')
@@ -192,7 +192,7 @@ xQ = struct;
 xQ.PulseSequenceType = '3D_EPI';
 xQ.Vendor            = 'Siemens';
 xQ.MRAcquisitionType = '3D';
-xQ = xASL_adm_DefineASLReadout(xQ, false);
+xQ = xASL_adm_DefineASLReadout(xQ, [], false);
 
 testCondition = true;
 % The classification should map "3D_EPI" to "EPI"; the consistency check
@@ -215,7 +215,7 @@ xQ = struct;
 xQ.PulseSequenceType = 'EPI';
 xQ.Vendor            = 'GE';
 xQ.MRAcquisitionType = '2D';
-xQ = xASL_adm_DefineASLReadout(xQ, false);
+xQ = xASL_adm_DefineASLReadout(xQ, [], false);
 
 testCondition = true;
 if ~strcmpi(xQ.PulseSequenceType, 'EPI')
@@ -239,7 +239,7 @@ xQ = struct;
 xQ.PulseSequenceType = 'zzzzzzzz'; % shares no letters in order with epi/grase/spiral
 xQ.Vendor            = 'Siemens';
 xQ.MRAcquisitionType = '3D';
-xQ = xASL_adm_DefineASLReadout(xQ, false);
+xQ = xASL_adm_DefineASLReadout(xQ, [], false);
 
 testCondition = true;
 % Tier 2 fuzzy must reject this; field is stripped; Tier-3 inference sets GRASE
@@ -260,7 +260,7 @@ testTime = tic;
 xQ = struct;
 xQ.Vendor            = 'Philips';
 xQ.MRAcquisitionType = '2D';
-xQ = xASL_adm_DefineASLReadout(xQ, false);
+xQ = xASL_adm_DefineASLReadout(xQ, [], false);
 
 testCondition = true;
 if ~isfield(xQ, 'PulseSequenceType') || ~strcmpi(xQ.PulseSequenceType, 'EPI')
@@ -280,7 +280,7 @@ testTime = tic;
 xQ = struct;
 xQ.Vendor            = 'GE';
 xQ.MRAcquisitionType = '3D';
-xQ = xASL_adm_DefineASLReadout(xQ, false);
+xQ = xASL_adm_DefineASLReadout(xQ, [], false);
 
 testCondition = true;
 if ~isfield(xQ, 'PulseSequenceType') || ~strcmpi(xQ.PulseSequenceType, 'spiral')
@@ -300,7 +300,7 @@ testTime = tic;
 xQ = struct;
 xQ.Manufacturer      = 'SIEMENS Healthineers';
 xQ.MRAcquisitionType = '3D';
-xQ = xASL_adm_DefineASLReadout(xQ, false);
+xQ = xASL_adm_DefineASLReadout(xQ, [], false);
 
 testCondition = true;
 if ~isfield(xQ, 'Vendor') || ~strcmpi(xQ.Vendor, 'Siemens')
@@ -321,7 +321,7 @@ xQ = struct;
 xQ.PulseSequenceType = 'spiral'; % plausible value but implausible with 2D
 xQ.Vendor            = 'GE';
 xQ.MRAcquisitionType = '2D';
-xQ = xASL_adm_DefineASLReadout(xQ, false);
+xQ = xASL_adm_DefineASLReadout(xQ, [], false);
 
 testCondition = true;
 % Consistency check warns only — must not erase
@@ -331,6 +331,29 @@ end
 
 UnitTest.tests(14).duration = toc(testTime);
 UnitTest.tests(14).passed = testCondition;
+
+
+%% Test run 15: Missing PulseSequenceType, Siemens 3D spiral identified from sequence details
+
+UnitTest.tests(15).testname = 'Siemens 3D + SPIRAL_V20_GE details -> spiral, Vendor Siemens';
+
+testTime = tic;
+
+xQ = struct;
+xQ.Vendor            = 'Siemens';
+xQ.MRAcquisitionType = '3D';
+xQ = xASL_adm_DefineASLReadout(xQ, '%CustomerSeq%\SPIRAL_V20_GE', false);
+
+testCondition = true;
+if ~isfield(xQ, 'PulseSequenceType') || ~strcmpi(xQ.PulseSequenceType, 'spiral')
+    testCondition = false;
+end
+if ~isfield(xQ, 'Vendor') || ~strcmpi(xQ.Vendor, 'Siemens')
+    testCondition = false;
+end
+
+UnitTest.tests(15).duration = toc(testTime);
+UnitTest.tests(15).passed = testCondition;
 
 
 %% Restore warning state
